@@ -112,7 +112,7 @@ func LoadFile(path string, cfg *Config) error {
 	decoderConfig := &mapstructure.DecoderConfig{
 		WeaklyTypedInput: true,
 		ZeroFields:       true,
-		TagName:          "mapstructure",
+		TagName:          "yaml",
 		Result:           cfg,
 	}
 	decoder, err := mapstructure.NewDecoder(decoderConfig)

@@ -105,7 +105,7 @@ func (s *Server) handleSearchDir(
 
 		// 名称匹配
 		if strings.Contains(strings.ToLower(name), query) {
-			if item, ok := toPathItem(p, dirPath); ok {
+			if item, ok := s.toPathItem(p, dirPath); ok {
 				results = append(results, item)
 			}
 		}
@@ -238,7 +238,7 @@ func (s *Server) listDir(dirPath string, accessPaths *auth.AccessPaths) ([]PathI
 			}
 		}
 
-		if item, ok := toPathItem(fullPath, dirPath); ok {
+		if item, ok := s.toPathItem(fullPath, dirPath); ok {
 			items = append(items, item)
 		}
 	}
@@ -247,7 +247,7 @@ func (s *Server) listDir(dirPath string, accessPaths *auth.AccessPaths) ([]PathI
 }
 
 // toPathItem 将文件路径转换为 PathItem。
-func toPathItem(fullPath, baseDir string) (PathItem, bool) {
+func (s *Server) toPathItem(fullPath, baseDir string) (PathItem, bool) {
 	fi, err := os.Stat(fullPath)
 	if err != nil {
 		return PathItem{}, false
@@ -268,11 +268,31 @@ func toPathItem(fullPath, baseDir string) (PathItem, bool) {
 		pathType = "File"
 	}
 
+	var size uint64
+	if pathType == "Dir" || pathType == "SymlinkDir" {
+		entries, err := os.ReadDir(fullPath)
+		if err == nil {
+			var count uint64
+			for _, entry := range entries {
+				if utils.IsHidden(entry.Name(), s.cfg.Hidden) {
+					continue
+				}
+				count++
+				if count >= maxSubpathsCount {
+					break
+				}
+			}
+			size = count
+		}
+	} else {
+		size = uint64(fi.Size())
+	}
+
 	return PathItem{
 		Name:     fi.Name(),
 		PathType: pathType,
 		Mtime:    fi.ModTime(),
-		Size:     uint64(fi.Size()),
+		Size:     size,
 	}, true
 }
 

@@ -174,3 +174,18 @@ func SHA256File(path string) (string, error) {
 func NormalizePath(p string) string {
 	return filepath.ToSlash(p)
 }
+
+// DetectNoscript 检测请求 User-Agent 是否属于纯文本或命令行客户端。
+// 对应 Rust 版本的 detect_noscript。
+func DetectNoscript(userAgent string) bool {
+	ua := strings.ToLower(userAgent)
+	prefixes := []string{
+		"lynx/", "w3m/", "links ", "elinks/", "curl/", "wget/", "httpie/", "aria2/",
+	}
+	for _, p := range prefixes {
+		if strings.HasPrefix(ua, p) {
+			return true
+		}
+	}
+	return false
+}

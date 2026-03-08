@@ -284,8 +284,6 @@ func (s *Server) handleGet(
 	_, wantEdit := queryParams["edit"]
 	_, wantView := queryParams["view"]
 	_, wantHash := queryParams["hash"]
-	_, wantNoscript := queryParams["noscript"]
-	_ = wantNoscript // TODO: noscript 降级处理
 
 	if isDir {
 		switch {
@@ -497,6 +495,23 @@ func (s *Server) sendIndex(
 		encoder := json.NewEncoder(w)
 		encoder.SetIndent("", "  ")
 		encoder.Encode(data)
+		return
+	}
+
+	// noscript 输出简易 HTML 日录列表
+	_, wantNoscript := queryParams["noscript"]
+	if !wantNoscript {
+		userAgent := r.Header.Get("User-Agent")
+		wantNoscript = utils.DetectNoscript(userAgent)
+	}
+	if wantNoscript {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if headOnly {
+			return
+		}
+		htmlStr := GenerateNoscriptHTML(&data)
+		w.Header().Set("Content-Length", fmt.Sprintf("%d", len(htmlStr)))
+		fmt.Fprint(w, htmlStr)
 		return
 	}
 

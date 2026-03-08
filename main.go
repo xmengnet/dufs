@@ -94,6 +94,8 @@ func init() {
 	f.String("compress", "low", "Set zip compress level [none|low|medium|high]")
 	f.String("tls-cert", "", "Path to an SSL/TLS certificate to serve with HTTPS")
 	f.String("tls-key", "", "Path to the SSL/TLS certificate's private key")
+	f.String("completions", "", "Print shell completion script for <shell> (bash|zsh|fish|powershell)")
+
 
 	// 将 CLI 标志绑定到 viper（支持通过环境变量覆盖，前缀 DUFS_）
 	viper.SetEnvPrefix("DUFS")
@@ -103,6 +105,23 @@ func init() {
 
 // run 是主执行函数，由 cobra 调度。
 func run(cmd *cobra.Command, args []string) error {
+	// 0. Shell completions
+	if completions, _ := cmd.Flags().GetString("completions"); completions != "" {
+		switch completions {
+		case "bash":
+			cmd.Root().GenBashCompletion(os.Stdout)
+		case "zsh":
+			cmd.Root().GenZshCompletion(os.Stdout)
+		case "fish":
+			cmd.Root().GenFishCompletion(os.Stdout, true)
+		case "powershell":
+			cmd.Root().GenPowerShellCompletionWithDesc(os.Stdout)
+		default:
+			return fmt.Errorf("unsupported shell: %s", completions)
+		}
+		os.Exit(0)
+	}
+
 	// 1. 构建配置：默认值 → 配置文件 → CLI 参数
 	cfg := config.Default()
 
