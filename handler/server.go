@@ -465,6 +465,12 @@ func (s *Server) sendIndex(
 		href = strings.TrimSuffix(s.cfg.URIPrefix, "/") + href
 	}
 
+	// 确保 Paths 不会为 nil（JSON 序列化为 null 会导致前端错误）
+	paths := entries
+	if paths == nil {
+		paths = []PathItem{}
+	}
+
 	// 构造传给前端的数据结构
 	data := IndexData{
 		Kind:         "Index", // 前端需要这个字段来进入目录列表渲染分支
@@ -476,9 +482,26 @@ func (s *Server) sendIndex(
 		AllowArchive: s.cfg.AllowArchive,
 		Auth:         s.ac.HasUsers(),
 		User:         user,
-		Paths:        entries,
+		Paths:        paths,
 		DirExists:    exist, // 对应 JS 里的 DATA.dir_exists
 	}
+
+	// json 输出逻辑（由 `/?json` 触发）
+	_, wantJSON := queryParams["json"]
+	if wantJSON {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		if headOnly {
+			return
+		}
+		// 美化输出 JSON（与 Rust 版本一致）
+		encoder := json.NewEncoder(w)
+		encoder.SetIndent("", "  ")
+		encoder.Encode(data)
+		return
+	}
+
+	// -------------------------------------------------------------
+	// 正常 HTML 渲染逻辑
 
 	jsonBytes, _ := json.Marshal(data)
 	indexData := base64.StdEncoding.EncodeToString(jsonBytes)

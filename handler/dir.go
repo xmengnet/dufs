@@ -44,7 +44,6 @@ func (s *Server) handleListDir(
 	}
 
 	_, wantSimple := queryParams["simple"]
-	_, wantJSON := queryParams["json"]
 
 	if wantSimple {
 		// 输出纯文本文件名列表（兼容 curl 脚本用法）
@@ -58,20 +57,7 @@ func (s *Server) handleListDir(
 		return
 	}
 
-	if wantJSON {
-		// 输出 JSON 格式路径列表
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		if headOnly {
-			return
-		}
-		names := make([]string, 0, len(entries))
-		for _, e := range entries {
-			names = append(names, e.Name)
-		}
-		json.NewEncoder(w).Encode(names)
-		return
-	}
-
+	// ?json 的处理已移至 s.sendIndex 内部统一处理
 	s.sendIndex(w, r, dirPath, entries, exist, headOnly, user, accessPaths, queryParams)
 }
 
