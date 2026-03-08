@@ -27,6 +27,7 @@ import (
 	"encoding/base64"
 
 	"github.com/google/uuid"
+	"github.com/tredoe/osutil/user/crypt/sha512_crypt"
 )
 
 // ---- 常量 ----
@@ -595,17 +596,13 @@ func (ac *AccessControl) verifyToken(token, path string) (string, *AccessPaths, 
 	return username, user.AccessPaths, true
 }
 
-// ---- SHA-512 crypt 验证（简化版，兼容 $6$ 格式）----
+// ---- SHA-512 crypt 验证（兼容 $6$ 格式）----
 
 // verifySHA512Crypt 验证明文密码是否匹配 $6$ 格式的散列。
-// 注意：这里使用系统 crypt 调用（仅 Linux），生产环境需引入完整实现。
 func verifySHA512Crypt(plain, hashed string) bool {
-	// 尝试调用系统 crypt 库
-	// 目前使用简单占位实现，后续在阶段三完善
-	// TODO: 引入 github.com/tredoe/osutil/user/crypt 实现
-	_ = plain
-	_ = hashed
-	return false
+	c := sha512_crypt.New()
+	err := c.Verify(hashed, []byte(plain))
+	return err == nil
 }
 
 // ---- 辅助函数 ----

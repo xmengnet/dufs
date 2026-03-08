@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/mitchellh/mapstructure"
 	"gopkg.in/yaml.v3"
 )
 
@@ -98,9 +99,30 @@ func LoadFile(path string, cfg *Config) error {
 	if err != nil {
 		return fmt.Errorf("读取配置文件失败: %w", err)
 	}
-	if err := yaml.Unmarshal(data, cfg); err != nil {
+
+	// 首先将 YAML 解析为 map[string]interface{}
+	var rawConfig map[string]interface{}
+	if err := yaml.Unmarshal(data, &rawConfig); err != nil {
 		return fmt.Errorf("解析配置文件失败: %w", err)
 	}
+
+	// 使用 mapstructure 解码到 Config 结构体
+	// 启用 ZeroFields: 如果 YAML 指定了切片，清空原结构体对应切片再赋值，避免 Append
+	// 启用 WeaklyTypedInput 以支持把 yaml 中的 "0.0.0.0" (字符串) 自动转为 ["0.0.0.0"] (切片)
+	decoderConfig := &mapstructure.DecoderConfig{
+		WeaklyTypedInput: true,
+		ZeroFields:       true,
+		TagName:          "mapstructure",
+		Result:           cfg,
+	}
+	decoder, err := mapstructure.NewDecoder(decoderConfig)
+	if err != nil {
+		return fmt.Errorf("创建 mapstructure 解码器失败: %w", err)
+	}
+	if err := decoder.Decode(rawConfig); err != nil {
+		return fmt.Errorf("解码配置文件失败: %w", err)
+	}
+
 	return nil
 }
 
@@ -174,11 +196,18 @@ func Parse(cfg *Config) error {
 	return nil
 }
 
-// ParseAddrs 将字符串地址列表解析为 BindAddr 列表。
+// ParseAddrs 将字符串地址列表解析为 BindAddr 列表并去重。
 // 字符串若能解析为 IP 地址则视为 TCP 地址，否则视为 Unix Socket 路径。
 func ParseAddrs(addrs []string) ([]BindAddr, error) {
 	var result []BindAddr
+	seen := make(map[string]bool)
+
 	for _, addr := range addrs {
+		if seen[addr] {
+			continue
+		}
+		seen[addr] = true
+
 		if ip := net.ParseIP(addr); ip != nil {
 			result = append(result, BindAddr{IP: ip})
 		} else {
