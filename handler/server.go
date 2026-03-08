@@ -467,6 +467,7 @@ func (s *Server) sendIndex(
 
 	// 构造传给前端的数据结构
 	data := IndexData{
+		Kind:         "Index", // 前端需要这个字段来进入目录列表渲染分支
 		Href:         href,
 		URIPrefix:    s.cfg.URIPrefix,
 		AllowUpload:  s.cfg.AllowUpload,
@@ -476,7 +477,7 @@ func (s *Server) sendIndex(
 		Auth:         s.ac.HasUsers(),
 		User:         user,
 		Paths:        entries,
-		Exist:        exist,
+		DirExists:    exist, // 对应 JS 里的 DATA.dir_exists
 	}
 
 	jsonBytes, _ := json.Marshal(data)
@@ -496,7 +497,9 @@ func (s *Server) sendIndex(
 }
 
 // IndexData 是传给前端 index.html 的数据结构（序列化为 JSON 后 base64 编码）。
+// 字段名与前端 JS 的 DATA 对象一一对应（小写加下划线）。
 type IndexData struct {
+	Kind         string     `json:"kind"`         // 固定为 "Index";前端用这个字段判断渲染分支
 	Href         string     `json:"href"`
 	URIPrefix    string     `json:"uri_prefix"`
 	AllowUpload  bool       `json:"allow_upload"`
@@ -506,7 +509,7 @@ type IndexData struct {
 	Auth         bool       `json:"auth"`
 	User         string     `json:"user"`
 	Paths        []PathItem `json:"paths"`
-	Exist        bool       `json:"exist"`
+	DirExists    bool       `json:"dir_exists"` // 目录是否存在，对应 JS 的 DATA.dir_exists
 }
 
 // PathItem 代表目录列表中的一个文件/目录条目（对应 Rust 版本的 PathItem）。
