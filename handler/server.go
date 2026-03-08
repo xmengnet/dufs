@@ -123,8 +123,9 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	method := r.Method
 
 	// 解析相对路径（去掉 URI 前缀）
-	relPath := s.resolvePath(reqPath)
-	if relPath == "" {
+	// ok=false 表示路径完全不匹配前缀（真正无效），ok=true 且 relPath="" 表示根路径（合法）
+	relPath, ok := s.resolvePath(reqPath)
+	if !ok {
 		http.Error(w, "Invalid Path", http.StatusBadRequest)
 		return
 	}
@@ -354,26 +355,28 @@ func (s *Server) handleAssets(w http.ResponseWriter, r *http.Request) {
 }
 
 // resolvePath 将请求路径转换为相对于 ServePath 的路径字符串。
-// 去掉 URIPrefix，并做基本安全检查。
-// 返回 "" 表示路径无效。
-func (s *Server) resolvePath(reqPath string) string {
+// 返回 (relPath, true) 表示合法路径（relPath 为空字符串时表示根目录）。
+// 返回 ("", false) 表示路径不匹配 URIPrefix，属于无效请求。
+func (s *Server) resolvePath(reqPath string) (string, bool) {
 	uriPfx := s.cfg.URIPrefix
 
 	// 必须以 URIPrefix 开头
-	rel, ok := strings.CutPrefix(reqPath, uriPfx)
-	if !ok {
-		if reqPath+"/" == uriPfx {
-			rel = ""
-		} else {
-			return ""
-		}
+	// 也允许 reqPath 是 URIPrefix 去掉末尾 / 的形式（浏览器有时会发这样的请求）
+	var rel string
+	if r, found := strings.CutPrefix(reqPath, uriPfx); found {
+		rel = r
+	} else if reqPath+"/" == uriPfx {
+		// 如 URIPrefix="/myapp/"，请求 "/myapp" → 合法，视作根目录
+		rel = ""
+	} else {
+		return "", false
 	}
 
-	// 规范化路径，防止路径穿越（../）
+	// path.Clean 规范化，防止 ../（路径穿越）
 	cleaned := path.Clean("/" + rel)
-	// 去掉前导 /
+	// 去掉前导 /，根目录此时为空字符串
 	cleaned = strings.TrimPrefix(cleaned, "/")
-	return cleaned
+	return cleaned, true
 }
 
 // isContained 检查路径是否在 ServePath 内（防止路径穿越攻击）。
@@ -444,15 +447,27 @@ func (s *Server) sendIndex(
 	user string, accessPaths *auth.AccessPaths,
 	queryParams map[string]string,
 ) {
-	// 排序
-	sortEntries(entries, queryParams["sort"], queryParams["order"])
+	// 排序（调用 dir.go 中的 SortEntries）
+	SortEntries(entries, queryParams["sort"], queryParams["order"])
+
+	// 计算当前目录相对 ServePath 的 href
+	// 根目录时 filepath.Rel 返回 "."，需要特殊处理为 "/"
+	rel, _ := filepath.Rel(s.cfg.ServePath, dirPath)
+	rel = utils.NormalizePath(rel)
+	var href string
+	if rel == "." || rel == "" {
+		href = "/"
+	} else {
+		href = "/" + rel + "/"
+	}
+	// 附加 URI 前缀（若有路径前缀配置）
+	if s.cfg.URIPrefix != "/" {
+		href = strings.TrimSuffix(s.cfg.URIPrefix, "/") + href
+	}
 
 	// 构造传给前端的数据结构
 	data := IndexData{
-		Href:         "/" + utils.NormalizePath(func() string {
-			rel, _ := filepath.Rel(s.cfg.ServePath, dirPath)
-			return rel
-		}()) + "/",
+		Href:         href,
 		URIPrefix:    s.cfg.URIPrefix,
 		AllowUpload:  s.cfg.AllowUpload,
 		AllowDelete:  s.cfg.AllowDelete,
@@ -502,13 +517,9 @@ type PathItem struct {
 	Size     uint64    `json:"size"`
 }
 
-// sortEntries 按指定字段和顺序对目录条目排序。
+// sortEntries 是内部调用的入口，代理到 dir.go 的 SortEntries。
 func sortEntries(entries []PathItem, sortField, order string) {
-	// 默认：目录在前，名称升序
-	// 简化实现：仅支持 name/mtime/size 字段排序
-	_ = sortField
-	_ = order
-	// TODO: 完整排序实现在阶段二
+	SortEntries(entries, sortField, order)
 }
 
 // EditData 是文件编辑/预览页面传给前端的数据。

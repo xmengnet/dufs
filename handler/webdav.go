@@ -369,11 +369,12 @@ func (s *Server) extractDest(w http.ResponseWriter, r *http.Request) string {
 	}
 
 	// 去掉 URI 前缀，转换为文件系统路径
-	rel := s.resolvePath(destPath)
-	if rel == "" {
+	rel, ok := s.resolvePath(destPath)
+	if !ok {
 		http.Error(w, "Invalid Destination", http.StatusBadRequest)
 		return ""
 	}
+	_ = ok // rel 为空表示根目录（合法），继续处理
 
 	return filepath.Join(s.cfg.ServePath, filepath.FromSlash(rel))
 }
