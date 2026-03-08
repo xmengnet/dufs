@@ -1,14 +1,13 @@
-FROM --platform=linux/amd64 messense/rust-musl-cross:x86_64-musl AS amd64
-COPY . .
-RUN cargo install --path . --root /
+FROM golang:1.21-alpine AS builder
 
-FROM --platform=linux/amd64 messense/rust-musl-cross:aarch64-musl AS arm64
-COPY . .
-RUN cargo install --path . --root /
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
 
-FROM ${TARGETARCH} AS builder
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o dufs .
 
 FROM scratch
-COPY --from=builder /bin/dufs /bin/dufs
-STOPSIGNAL SIGINT
+COPY --from=builder /app/dufs /bin/dufs
+
 ENTRYPOINT ["/bin/dufs"]

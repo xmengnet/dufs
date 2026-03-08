@@ -1,10 +1,10 @@
-# Dufs
+# Dufs (Go Rewrite)
 
-[![CI](https://github.com/sigoden/dufs/actions/workflows/ci.yaml/badge.svg)](https://github.com/sigoden/dufs/actions/workflows/ci.yaml)
-[![Crates](https://img.shields.io/crates/v/dufs.svg)](https://crates.io/crates/dufs)
-[![Docker Pulls](https://img.shields.io/docker/pulls/sigoden/dufs)](https://hub.docker.com/r/sigoden/dufs)
+[![CI](https://github.com/xmengnet/dufs/actions/workflows/ci.yaml/badge.svg)](https://github.com/xmengnet/dufs/actions/workflows/ci.yaml)
 
 Dufs is a distinctive utility file server that supports static serving, uploading, searching, accessing control, webdav...
+
+> **Note**: This is a Go language rewrite of the original amazing Rust project [sigoden/dufs](https://github.com/sigoden/dufs). It maintains 100% compatibility with original CLI flags and endpoints while providing cross-platform advantages of the Go ecosystem.
 
 ![demo](https://user-images.githubusercontent.com/4012553/220513063-ff0f186b-ac54-4682-9af4-47a9781dee0d.png)
 
@@ -22,34 +22,25 @@ Dufs is a distinctive utility file server that supports static serving, uploadin
 
 ## Install
 
-### With cargo
-
-```
-cargo install dufs
-```
-
-### With docker
-
-```
-docker run -v `pwd`:/data -p 5000:5000 --rm sigoden/dufs /data -A
+### Run with Go
+```sh
+go install github.com/xmengnet/dufs@latest
 ```
 
-### With [Homebrew](https://brew.sh)
-
-```
-brew install dufs
+### With Docker
+```sh
+docker run -v `pwd`:/data -p 5000:5000 --rm xmengnet/dufs /data -A
 ```
 
 ### Binaries on macOS, Linux, Windows
-
-Download from [Github Releases](https://github.com/sigoden/dufs/releases), unzip and add dufs to your $PATH.
+Download from [Github Releases](https://github.com/xmengnet/dufs/releases), unzip and add dufs to your $PATH.
 
 ## CLI
 
 ```
-Dufs is a distinctive utility file server - https://github.com/sigoden/dufs
+Dufs is a distinctive utility file server - https://github.com/xmengnet/dufs
 
-Usage: dufs [OPTIONS] [serve-path]
+Usage: dufs-go [OPTIONS] [serve-path]
 
 Arguments:
   [serve-path]  Specific path to serve [default: .]
@@ -406,7 +397,7 @@ Dufs allows users to customize the UI with your own assets.
 dufs --assets my-assets-dir/
 ```
 
-> If you only need to make slight adjustments to the current UI, you copy dufs's [assets](https://github.com/sigoden/dufs/tree/main/assets) directory and modify it accordingly. The current UI doesn't use any frameworks, just plain HTML/JS/CSS. As long as you have some basic knowledge of web development, it shouldn't be difficult to modify.
+> If you only need to make slight adjustments to the current UI, you copy dufs's [assets](https://github.com/xmengnet/dufs/tree/main/assets) directory and modify it accordingly. The current UI doesn't use any frameworks, just plain HTML/JS/CSS. As long as you have some basic knowledge of web development, it shouldn't be difficult to modify.
 
 Your assets folder must contains a `index.html` file.
 
@@ -419,7 +410,7 @@ Your assets folder must contains a `index.html` file.
 
 ## License
 
-Copyright (c) 2022-2024 dufs-developers.
+Copyright (c) 2022-2024 dufs-developers (Rust Original) & xmengnet (Go Rewrite).
 
 dufs is made available under the terms of either the MIT License or the Apache License 2.0, at your option.
 

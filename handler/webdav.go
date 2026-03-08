@@ -20,8 +20,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/sigoden/dufs/auth"
-	"github.com/sigoden/dufs/utils"
+	"github.com/xmengnet/dufs/auth"
+	"github.com/xmengnet/dufs/utils"
 )
 
 // handleWebDAV 分发 WebDAV 扩展方法。

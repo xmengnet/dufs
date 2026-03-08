@@ -6,7 +6,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/sigoden/dufs/utils"
+	"github.com/xmengnet/dufs/utils"
 )
 
 // GenerateNoscriptHTML 为不支持 JS 的浏览器或终端工具生成基础的目录列表 HTML。

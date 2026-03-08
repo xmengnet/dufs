@@ -17,10 +17,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sigoden/dufs/auth"
-	"github.com/sigoden/dufs/config"
-	"github.com/sigoden/dufs/middleware"
-	"github.com/sigoden/dufs/utils"
+	"github.com/xmengnet/dufs/auth"
+	"github.com/xmengnet/dufs/config"
+	"github.com/xmengnet/dufs/middleware"
+	"github.com/xmengnet/dufs/utils"
 )
 
 // 内嵌前端资源（在 main.go 中通过 go:embed 注入）
@@ -286,8 +286,12 @@ func (s *Server) handleGet(
 	_, wantHash := queryParams["hash"]
 
 	if isDir {
+		if wantZip && !s.cfg.AllowArchive {
+			http.Error(w, "Zip archive is disabled", http.StatusForbidden)
+			return
+		}
 		switch {
-		case wantZip && s.cfg.AllowArchive:
+		case wantZip:
 			s.handleZipDir(w, r, fsPath, headOnly, accessPaths)
 		case wantSearch && s.cfg.AllowSearch:
 			s.handleSearchDir(w, r, fsPath, headOnly, user, accessPaths, queryParams)
@@ -297,12 +301,16 @@ func (s *Server) handleGet(
 			s.handleListDir(w, r, fsPath, true, headOnly, user, accessPaths, queryParams)
 		}
 	} else if isFile {
+		if wantHash && !s.cfg.AllowHash {
+			http.Error(w, "Resource hash is disabled", http.StatusForbidden)
+			return
+		}
 		switch {
 		case wantEdit:
 			s.handleEditFile(w, r, fsPath, "edit", headOnly, user)
 		case wantView:
 			s.handleEditFile(w, r, fsPath, "view", headOnly, user)
-		case wantHash && s.cfg.AllowHash:
+		case wantHash:
 			s.handleHashFile(w, r, fsPath, headOnly)
 		default:
 			s.handleSendFile(w, r, fsPath)

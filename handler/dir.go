@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sigoden/dufs/auth"
-	"github.com/sigoden/dufs/utils"
+	"github.com/xmengnet/dufs/auth"
+	"github.com/xmengnet/dufs/utils"
 )
 
 // handleListDir 列出目录内容，对应 Rust 的 handle_ls_dir。

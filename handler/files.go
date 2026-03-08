@@ -21,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sigoden/dufs/utils"
+	"github.com/xmengnet/dufs/utils"
 )
 
 // handleSendFile 将文件内容发送给客户端。

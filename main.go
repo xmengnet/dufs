@@ -26,10 +26,10 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
-	"github.com/sigoden/dufs/auth"
-	"github.com/sigoden/dufs/config"
-	"github.com/sigoden/dufs/handler"
-	"github.com/sigoden/dufs/middleware"
+	"github.com/xmengnet/dufs/auth"
+	"github.com/xmengnet/dufs/config"
+	"github.com/xmengnet/dufs/handler"
+	"github.com/xmengnet/dufs/middleware"
 )
 
 // 通过 go:embed 在编译期将 assets/ 中的前端文件内嵌到二进制。
@@ -63,7 +63,7 @@ func main() {
 var rootCmd = &cobra.Command{
 	Use:   "dufs [serve-path]",
 	Short: "Dufs is a distinctive utility file server",
-	Long:  "Dufs is a distinctive utility file server - https://github.com/sigoden/dufs",
+	Long:  "Dufs is a distinctive utility file server - https://github.com/xmengnet/dufs",
 	Args:  cobra.MaximumNArgs(1),
 	RunE:  run,
 }
